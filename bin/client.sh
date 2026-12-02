@@ -8,7 +8,6 @@ TOK="${DSH_ROOTD_TOKEN:-}"
 [ -n "$TOK" ] || { [ -r /usr/local/etc/dshgo.token ] && TOK=$(cat /usr/local/etc/dshgo.token 2>/dev/null); }
 [ -n "$TOK" ] || TOK="__TOKEN__"
 HTTP_PORT="${DSH_ROOTD_HTTP:-7000}"
-NC_PORT="${DSH_ROOTD_NC:-6000}"
 
 if [ "${1:-}" = "-" ]; then CMD="$(cat)"
 elif [ $# -eq 0 ]; then CMD='id'
@@ -28,7 +27,7 @@ CODE=$(curl -s -m 120 -o "$TMP" -w '%{http_code}' -X POST --data-binary "$CMD" \
 
 case "$CODE" in
   200) cat "$TMP"; newline "$TMP"; exit 0 ;;
-  000) ;;  # 7000 没起来，退回老的一次性 nc 通道
+  000) echo "[r] 守护未响应（127.0.0.1:$HTTP_PORT）" >&2; exit 1 ;;
   401)
     # 守护的 token 变了（重装/轮换），让它把客户端重写一遍再试一次
     curl -s -m 10 -X POST -o /dev/null "http://127.0.0.1:$HTTP_PORT/api/resync" 2>/dev/null
@@ -38,5 +37,3 @@ case "$CODE" in
     cat "$TMP"; echo; echo "[r] token 不匹配且自动同步失败，重装一次模块" >&2; exit 1 ;;
   *)   cat "$TMP"; echo; echo "[r] 通道返回 $CODE" >&2; exit 1 ;;
 esac
-
-{ printf '%s\n' "$TOK"; printf '%s\n' "$CMD"; } | /system/bin/nc -w 30 127.0.0.1 "$NC_PORT" 2>/dev/null
