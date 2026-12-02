@@ -16,7 +16,7 @@ ensure_data() {
   chmod 600 "$DATA/token" 2>/dev/null
 }
 
-get_token() { cat "$DATA/token" 2>/dev/null; }
+get_token() { tr -d " \t\r\n" < "$DATA/token" 2>/dev/null; }
 
 # proot 应用的 rootfs 特征：<app data>/files/runtime/rootfs
 # 支持 DSHGO_ROOTFS 覆盖、$DATA/rootfs 缓存、以及自动扫描
