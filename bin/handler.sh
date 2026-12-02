@@ -66,7 +66,14 @@ done
 BODY=""
 if [ "${CL:-0}" -gt 0 ] 2>/dev/null; then
   [ "${CL:-0}" -gt "$MAX_BODY" ] && { send "413 Payload Too Large" text/plain "命令太长（上限 64 KB）" ""; exit 0; }
-  BODY=$(dd bs=1 count="$CL" 2>/dev/null)
+  # 客户端声明了 Content-Length 却没发够时，dd 会永远等 —— 这里 5 秒硬超时
+  BODY=$(/system/bin/timeout -s KILL 5 /system/bin/dd bs=1 count="$CL" 2>/dev/null)
+  # 用字节数校验（${#BODY} 在部分 shell 是字符数，中文命令会误判）
+  GOT=$(printf '%s' "$BODY" | wc -c | tr -d ' ')
+  if [ "${GOT:-0}" -lt "$CL" ]; then
+    send "408 Request Timeout" text/plain "请求体未收全（$GOT/$CL 字节）"
+    exit 0
+  fi
 fi
 
 [ "$METHOD" = "OPTIONS" ] && { send "204 No Content" text/plain "" ""; exit 0; }
