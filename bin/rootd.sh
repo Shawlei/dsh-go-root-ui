@@ -26,4 +26,10 @@ fi
 sleep 1
 
 log_line "listen 127.0.0.1:$PORT"
-exec /system/bin/nc -s 127.0.0.1 -L -p "$PORT" /system/bin/sh "$MODDIR/bin/handler.sh"
+# 清掉上一代遗留的 handler，避免卡死进程占着槽位
+pkill -f "$MODDIR/bin/handler.sh" 2>/dev/null
+sleep 0.5
+
+log_line "listen 127.0.0.1:$PORT (handler timeout=15s)"
+exec /system/bin/nc -s 127.0.0.1 -L -p "$PORT" \
+  /system/bin/timeout -s KILL 15 /system/bin/sh "$MODDIR/bin/handler.sh"
