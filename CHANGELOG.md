@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.5
+
+- 修复守护被单条连接卡死：`nc -L` 串行 accept，handler 在 `read` / `dd` 上无限阻塞，
+  8 条 CLOSE_WAIT 即可塞满 backlog(5)，表现为容器侧连接超时
+- handler 整条连接加 15 秒硬超时（`timeout -s KILL 15`），body 读取加 5 秒超时并校验字节长度
+- `service.sh` 改为看护循环，守护退出 5 秒后自动重拉
+- `client.sh` 移除失效的裸 nc 兜底，通道无响应时立即报错而不是挂 30 秒
+- `common.sh` 读取 token 时剔除空白，避免文件里混入换行后所有请求 401
+
 ## 1.1.4
 
 - 修复 WebUI 状态错位：SukiSU 的原生桥回调是 `(errno, stdout, stderr)`，
