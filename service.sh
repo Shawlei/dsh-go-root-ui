@@ -1,5 +1,10 @@
 #!/system/bin/sh
-# 开机后拉起守护；dsh 运行环境可能还没就绪，所以等一会儿
+# 开机后拉起守护；挂了自动重启
 MODDIR=${0%/*}
 sleep 10
-[ -f "$MODDIR/bin/rootd.sh" ] && nohup /system/bin/sh "$MODDIR/bin/rootd.sh" >/dev/null 2>&1 &
+(
+  while :; do
+    [ -f "$MODDIR/bin/rootd.sh" ] && /system/bin/sh "$MODDIR/bin/rootd.sh" >/dev/null 2>&1
+    sleep 5
+  done
+) &
